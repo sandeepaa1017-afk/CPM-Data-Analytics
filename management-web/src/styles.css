@@ -2889,6 +2889,10 @@ select:focus-visible {
   font-size: 9px;
 }
 
+.employee-analysis-print-filters {
+  display: none;
+}
+
 .employee-analysis-summary {
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
 }
@@ -3246,5 +3250,24 @@ select:focus-visible {
   .report-summary-card {
     break-inside: avoid;
     box-shadow: none;
+  }
+
+  .reports-page.print-employee-analysis > :not(.employee-analysis-panel) {
+    display: none !important;
+  }
+
+  .reports-page.print-employee-analysis .employee-analysis-panel {
+    break-inside: auto;
+  }
+
+  .reports-page.print-employee-analysis .employee-analysis-print-filters {
+    display: block;
+  }
+
+  .reports-page.print-employee-analysis .employee-analysis-block,
+  .reports-page.print-employee-analysis .employee-customer-analysis,
+  .reports-page.print-employee-analysis .report-chart-card,
+  .reports-page.print-employee-analysis .customer-analysis-table tr {
+    break-inside: avoid;
   }
 }

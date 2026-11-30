@@ -81,6 +81,7 @@ export default function ReportsPage() {
   const [analysisError, setAnalysisError] = useState("");
   const [analysisFilterError, setAnalysisFilterError] = useState("");
   const [analysisRetry, setAnalysisRetry] = useState(0);
+  const [isPrintingEmployeeReport, setIsPrintingEmployeeReport] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -181,6 +182,22 @@ export default function ReportsPage() {
     [employeeAnalysis],
   );
   const analysisEmployee = employeeAnalysis?.employee;
+
+  useEffect(() => {
+    if (!isPrintingEmployeeReport) return undefined;
+
+    const previousTitle = document.title;
+    document.title = `${analysisEmployee?.employeeId || "employee"}-custom-analysis`;
+    const finishPrint = () => setIsPrintingEmployeeReport(false);
+    window.addEventListener("afterprint", finishPrint, { once: true });
+    window.print();
+
+    return () => {
+      window.removeEventListener("afterprint", finishPrint);
+      document.title = previousTitle;
+    };
+  }, [analysisEmployee, isPrintingEmployeeReport]);
+
   const activeAnalysisFilters = [
     analysisFilters.callType && `Type: ${analysisFilters.callType}`,
     analysisFilters.status && `Status: ${analysisFilters.status}`,
@@ -218,49 +235,9 @@ export default function ReportsPage() {
     downloadCsv("cpm-call-customer-summary.csv", columns, rows);
   }
 
-  function exportEmployeeReport() {
+  function printEmployeeReport() {
     if (!analysisEmployee || analysisEmployee.totalCalls === 0) return;
-    downloadCsv(
-      `${analysisEmployee.employeeId}-custom-analysis.csv`,
-      [
-        ["employeeName", "Employee"],
-        ["employeeId", "Employee ID"],
-        ["branch", "Branch"],
-        ["dateRange", "Date range"],
-        ["totalCalls", "Total calls"],
-        ["answeredCalls", "Answered calls"],
-        ["unansweredCalls", "Unanswered calls"],
-        ["answeredPercent", "Answered %"],
-        ["missedCalls", "Missed calls"],
-        ["rejectedCalls", "Rejected calls"],
-        ["uniqueCustomerCount", "Unique customers"],
-        ["repeatInteractions", "Repeat interactions"],
-        ["averageInteractions", "Average interactions per customer"],
-        ["averageDuration", "Average duration"],
-        ["talkTime", "Talk time"],
-        ["callTypeFilter", "Call type filter"],
-        ["statusFilter", "Status filter"],
-        ["durationLongerThanSec", "Duration longer than (sec)"],
-        ["durationUpToSec", "Duration up to (sec)"],
-      ],
-      [{
-        ...analysisEmployee,
-        dateRange: dateRangeLabel,
-        unansweredCalls: analysisEmployee.totalCalls - analysisEmployee.answeredCalls,
-        repeatInteractions:
-          analysisEmployee.totalCalls - analysisEmployee.uniqueCustomerCount,
-        averageInteractions:
-          analysisEmployee.uniqueCustomerCount
-            ? (analysisEmployee.totalCalls / analysisEmployee.uniqueCustomerCount).toFixed(1)
-            : "0.0",
-        averageDuration: formatDuration(analysisEmployee.averageDurationSec),
-        talkTime: formatTalkTime(analysisEmployee.talkTimeSec),
-        callTypeFilter: analysisFilters.callType || "All",
-        statusFilter: analysisFilters.status || "All",
-        durationLongerThanSec: analysisFilters.minDurationExclusive ?? "No minimum",
-        durationUpToSec: analysisFilters.maxDuration ?? "No maximum",
-      }],
-    );
+    setIsPrintingEmployeeReport(true);
   }
 
   function applyAnalysisFilters(event) {
@@ -337,7 +314,9 @@ export default function ReportsPage() {
   const stats = report.summary;
 
   return (
-    <section className="page-section data-page reports-page">
+    <section
+      className={`page-section data-page reports-page${isPrintingEmployeeReport ? " print-employee-analysis" : ""}`}
+    >
       <div className="data-page-heading">
         <div>
           <span className="eyebrow">TEAM PERFORMANCE</span>
@@ -437,10 +416,10 @@ export default function ReportsPage() {
             <button
               type="button"
               className="secondary-action"
-              onClick={exportEmployeeReport}
+              onClick={printEmployeeReport}
               disabled={!analysisEmployee || analysisEmployee.totalCalls === 0 || analysisLoading}
             >
-              <Download size={14} /> Custom analysis CSV
+              <FileText size={14} /> Custom analysis PDF
             </button>
           </div>
         </div>
@@ -528,6 +507,12 @@ export default function ReportsPage() {
             </div>
           )}
         </form>
+
+        {activeAnalysisFilters.length > 0 && (
+          <p className="employee-analysis-print-filters">
+            Applied filters: {activeAnalysisFilters.join(" · ")}
+          </p>
+        )}
 
         {analysisLoading ? (
           <div className="page-state" role="status">Applying filters to employee calls…</div>
