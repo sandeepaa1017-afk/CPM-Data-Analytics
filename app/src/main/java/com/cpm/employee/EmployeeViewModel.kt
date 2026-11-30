@@ -5,14 +5,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
-import com.cpm.employee.data.ApiService
-import com.cpm.employee.data.CallRecord
-import com.cpm.employee.data.CallLogRepository
 import com.cpm.employee.data.CallFilter
+import com.cpm.employee.data.ApiService
+import com.cpm.employee.data.CallLogRepository
+import com.cpm.employee.data.CallRecord
+import com.cpm.employee.data.EmployeeSessionStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 data class EmployeeUiState(
@@ -47,13 +50,19 @@ data class EmployeeUiState(
     val syncError: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val callSummaryEnabled: Boolean = true,
-    val autoSyncEnabled: Boolean = false
+    val autoSyncEnabled: Boolean = false,
+    val isRestoringSession: Boolean = true
 )
 
 class EmployeeViewModel(application: Application) : AndroidViewModel(application) {
     private val callLogRepository = CallLogRepository(application)
+    private val sessionStore = EmployeeSessionStore(application)
     private val _uiState = MutableStateFlow(EmployeeUiState())
     val uiState = _uiState.asStateFlow()
+
+    init {
+        restoreSession()
+    }
 
     fun login(username: String, password: String) {
         val normalizedUsername = username.trim()
@@ -80,6 +89,9 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
                     return@launch
                 }
 
+                withContext(Dispatchers.IO) {
+                    sessionStore.save(session)
+                }
                 callLogRepository.setActiveUsername(session.username)
                 _uiState.update {
                     it.copy(
@@ -92,6 +104,7 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
                         username = session.username,
                         accessToken = session.accessToken,
                         isAuthenticated = true,
+                        isRestoringSession = false,
                         isLoggingIn = false,
                         callLogConsentAccepted =
                             callLogRepository.consentGrantedAt(session.username) != null,
@@ -108,7 +121,11 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
                 registerDeviceForManagementSync(session.accessToken)
             } catch (error: IOException) {
                 _uiState.update {
-                    it.copy(isLoggingIn = false, loginError = error.message ?: "Sign-in failed.")
+                    it.copy(
+                        isLoggingIn = false,
+                        isRestoringSession = false,
+                        loginError = error.message ?: "Sign-in failed."
+                    )
                 }
             }
         }
@@ -280,6 +297,7 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun logout() {
+        sessionStore.clear()
         callLogRepository.clearActiveUsername()
         _uiState.update {
             it.copy(
@@ -292,6 +310,7 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
                 username = "",
                 accessToken = null,
                 isAuthenticated = false,
+                isRestoringSession = false,
                 isLoggingIn = false,
                 isChangingPassword = false,
                 passwordChangeMessage = null,
@@ -312,6 +331,51 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
                 searchQuery = "",
                 filter = CallFilter.ALL
             )
+        }
+    }
+
+    private fun restoreSession() {
+        viewModelScope.launch {
+            try {
+                val session = withContext(Dispatchers.IO) {
+                    sessionStore.load()
+                }
+                if (session == null) {
+                    _uiState.update { it.copy(isRestoringSession = false) }
+                    return@launch
+                }
+
+                callLogRepository.setActiveUsername(session.username)
+                _uiState.update {
+                    it.copy(
+                        employeeId = session.employeeId.orEmpty(),
+                        employeeName = session.name,
+                        role = "Employee",
+                        username = session.username,
+                        accessToken = session.accessToken,
+                        isAuthenticated = true,
+                        isRestoringSession = false,
+                        callLogConsentAccepted =
+                            callLogRepository.consentGrantedAt(session.username) != null,
+                        callLogPermissionGranted = callLogRepository.hasPermission(),
+                        loginError = null
+                    )
+                }
+                refreshCallHistory()
+                registerDeviceForManagementSync(session.accessToken)
+            } catch (error: IOException) {
+                withContext(Dispatchers.IO) {
+                    sessionStore.clear()
+                }
+                callLogRepository.clearActiveUsername()
+                _uiState.update {
+                    it.copy(
+                        isRestoringSession = false,
+                        loginError = error.message
+                            ?: "The saved sign-in could not be restored. Please sign in again."
+                    )
+                }
+            }
         }
     }
 

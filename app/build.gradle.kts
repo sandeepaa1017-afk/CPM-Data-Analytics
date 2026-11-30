@@ -8,6 +8,16 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+tasks.named("preBuild").configure {
+    doFirst {
+        if (!file("google-services.json").exists()) {
+            throw GradleException(
+                "Add the Firebase Android configuration at app/google-services.json before building."
+            )
+        }
+    }
+}
+
 val apiBaseUrl = providers.gradleProperty("CPM_API_BASE_URL")
     .orElse(providers.environmentVariable("CPM_API_BASE_URL"))
     .getOrElse("http://10.0.2.2:8000/api")

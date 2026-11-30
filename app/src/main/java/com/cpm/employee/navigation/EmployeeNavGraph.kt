@@ -40,21 +40,28 @@ fun EmployeeNavGraph(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(uiState.isAuthenticated) {
-        if (uiState.isAuthenticated) {
-            navController.navigate(EmployeeRoutes.HOME) {
-                popUpTo(EmployeeRoutes.LOGIN) { inclusive = true }
+    LaunchedEffect(uiState.isRestoringSession, uiState.isAuthenticated) {
+        if (!uiState.isRestoringSession) {
+            val destination = if (uiState.isAuthenticated) {
+                EmployeeRoutes.HOME
+            } else {
+                EmployeeRoutes.LOGIN
+            }
+            if (navController.currentDestination?.route != destination) {
+                val currentDestinationId = navController.currentDestination?.id
+                navController.navigate(destination) {
+                    if (currentDestinationId != null) {
+                        popUpTo(currentDestinationId) { inclusive = true }
+                    }
+                    launchSingleTop = true
+                }
             }
         }
     }
 
     NavHost(navController = navController, startDestination = EmployeeRoutes.SPLASH) {
         composable(EmployeeRoutes.SPLASH) {
-            SplashScreen {
-                navController.navigate(EmployeeRoutes.LOGIN) {
-                    popUpTo(EmployeeRoutes.SPLASH) { inclusive = true }
-                }
-            }
+            SplashScreen()
         }
         composable(EmployeeRoutes.LOGIN) {
             AuthScreens.LoginScreen(
@@ -120,9 +127,6 @@ fun EmployeeNavGraph(
                 onClearPasswordChangeStatus = viewModel::clearPasswordChangeStatus,
                 onLogout = {
                     viewModel.logout()
-                    navController.navigate(EmployeeRoutes.LOGIN) {
-                        popUpTo(EmployeeRoutes.HOME) { inclusive = true }
-                    }
                 },
                 navController = navController
             )

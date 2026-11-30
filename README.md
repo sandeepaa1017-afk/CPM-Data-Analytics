@@ -12,8 +12,11 @@ grants Android call-log permission.
 - Management dashboard: run `npm ci`, set `VITE_API_BASE_URL` in
   `management-web/.env.local`, then run `npm run dev` from `management-web`.
 - Android: open the project in Android Studio and run the `app` configuration.
-  The debug build defaults to the Android emulator API URL. For a physical
-  phone, set `CPM_API_BASE_URL` to the computer's LAN API URL.
+  Add the Firebase Android configuration at `app/google-services.json` before
+  building. The debug build defaults to the Android emulator API URL. For a
+  physical phone, set `CPM_API_BASE_URL` to the computer's LAN API URL. Employee
+  sessions are protected by Android Keystore and restored after app restarts;
+  sign-in is required again when the API token expires.
 
 ## Production preparation
 

@@ -49,15 +49,12 @@ import com.cpm.employee.ui.theme.BrandNavy
 import com.cpm.employee.ui.theme.Error
 import com.cpm.employee.ui.theme.ScreenBackground
 import com.cpm.employee.ui.theme.TextSecondary
-import kotlinx.coroutines.delay
 
 @Composable
-fun SplashScreen(onFinished: () -> Unit) {
+fun SplashScreen() {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         visible = true
-        delay(1300)
-        onFinished()
     }
     Box(
         modifier = Modifier
