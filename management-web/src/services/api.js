@@ -99,6 +99,17 @@ export async function changePassword({ currentPassword, newPassword }) {
   });
 }
 
+export async function resetEmployeePassword(employeeId, newPassword) {
+  return request(
+    `/auth/employees/${encodeURIComponent(employeeId)}/password`,
+    undefined,
+    {
+      method: "PUT",
+      body: { new_password: newPassword },
+    },
+  );
+}
+
 export async function getEmployees() {
   return request("/employees");
 }
@@ -194,4 +205,83 @@ export async function requestDeviceSync(deviceId) {
     undefined,
     { method: "POST" },
   );
+}
+
+export async function getNextQuotationNumber() {
+  return request("/quotations/next-number");
+}
+
+export async function getQuotations(filters = {}) {
+  return request("/quotations", filters);
+}
+
+export async function getQuotation(quotationId) {
+  return request(`/quotations/${encodeURIComponent(quotationId)}`);
+}
+
+export async function saveQuotation(quotation) {
+  const isUpdate = quotation.id != null;
+  return request(
+    isUpdate ? `/quotations/${encodeURIComponent(quotation.id)}` : "/quotations",
+    undefined,
+    {
+      method: isUpdate ? "PUT" : "POST",
+      body: quotation,
+    },
+  );
+}
+
+export async function deleteQuotation(quotationId) {
+  return request(`/quotations/${encodeURIComponent(quotationId)}`, undefined, {
+    method: "DELETE",
+  });
+}
+
+export async function getNextInvoiceNumber() {
+  return request("/invoices/next-number");
+}
+
+export async function getInvoices(filters = {}) {
+  return request("/invoices", filters);
+}
+
+export async function getInvoice(invoiceId) {
+  return request(`/invoices/${encodeURIComponent(invoiceId)}`);
+}
+
+export async function saveInvoice(invoice) {
+  const isUpdate = invoice.id != null;
+  return request(
+    isUpdate ? `/invoices/${encodeURIComponent(invoice.id)}` : "/invoices",
+    undefined,
+    {
+      method: isUpdate ? "PUT" : "POST",
+      body: invoice,
+    },
+  );
+}
+
+export async function deleteInvoice(invoiceId) {
+  return request(`/invoices/${encodeURIComponent(invoiceId)}`, undefined, {
+    method: "DELETE",
+  });
+}
+
+export async function getNextReceiptNumber() {
+  return request("/receipts/next-number");
+}
+
+export async function getReceipts(filters = {}) {
+  return request("/receipts", filters);
+}
+
+export async function getReceipt(receiptId) {
+  return request(`/receipts/${encodeURIComponent(receiptId)}`);
+}
+
+export async function createReceipt(receipt) {
+  return request("/receipts", undefined, {
+    method: "POST",
+    body: receipt,
+  });
 }

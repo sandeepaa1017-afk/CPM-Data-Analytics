@@ -32,10 +32,6 @@ data class EmployeeUiState(
     val searchQuery: String = "",
     val loginError: String? = null,
     val isLoggingIn: Boolean = false,
-    val isChangingPassword: Boolean = false,
-    val passwordChangeMessage: String? = null,
-    val passwordChangeError: Boolean = false,
-    val passwordChangeSucceeded: Boolean = false,
     val isAuthenticated: Boolean = false,
     val username: String = "",
     val accessToken: String? = null,
@@ -141,61 +137,6 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
 
     fun clearLoginError() {
         _uiState.update { it.copy(loginError = null) }
-    }
-
-    fun clearPasswordChangeStatus() {
-        _uiState.update {
-            it.copy(
-                passwordChangeMessage = null,
-                passwordChangeError = false,
-                passwordChangeSucceeded = false
-            )
-        }
-    }
-
-    fun changePassword(currentPassword: String, newPassword: String) {
-        val token = _uiState.value.accessToken
-        if (token.isNullOrBlank()) {
-            _uiState.update {
-                it.copy(
-                    passwordChangeMessage = "Sign in again before changing your password.",
-                    passwordChangeError = true,
-                    passwordChangeSucceeded = false
-                )
-            }
-            return
-        }
-
-        _uiState.update {
-            it.copy(
-                isChangingPassword = true,
-                passwordChangeMessage = null,
-                passwordChangeError = false,
-                passwordChangeSucceeded = false
-            )
-        }
-        viewModelScope.launch {
-            try {
-                ApiService.changePassword(currentPassword, newPassword, token)
-                _uiState.update {
-                    it.copy(
-                        isChangingPassword = false,
-                        passwordChangeMessage = "Password changed successfully.",
-                        passwordChangeError = false,
-                        passwordChangeSucceeded = true
-                    )
-                }
-            } catch (error: IOException) {
-                _uiState.update {
-                    it.copy(
-                        isChangingPassword = false,
-                        passwordChangeMessage = error.message ?: "Unable to change password.",
-                        passwordChangeError = true,
-                        passwordChangeSucceeded = false
-                    )
-                }
-            }
-        }
     }
 
     fun setCallLogConsent(accepted: Boolean) {
@@ -312,10 +253,6 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
                 isAuthenticated = false,
                 isRestoringSession = false,
                 isLoggingIn = false,
-                isChangingPassword = false,
-                passwordChangeMessage = null,
-                passwordChangeError = false,
-                passwordChangeSucceeded = false,
                 callLogConsentAccepted = false,
                 callLogPermissionGranted = false,
                 callRecords = emptyList(),

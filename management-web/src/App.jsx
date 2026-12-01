@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AppShell from "./components/AppShell.jsx";
 import WorkspacePlaceholder from "./components/WorkspacePlaceholder.jsx";
 import { useAuth } from "./contexts/AuthContext.jsx";
@@ -11,6 +11,7 @@ const EmployeesPage = lazy(() => import("./pages/EmployeesPage.jsx"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage.jsx"));
 const SyncStatusPage = lazy(() => import("./pages/SyncStatusPage.jsx"));
 const PasswordChangePage = lazy(() => import("./pages/PasswordChangePage.jsx"));
+const QuotationPage = lazy(() => import("./pages/QuotationPage.jsx"));
 
 function PageLoading() {
   return <div className="dashboard-state" role="status">Loading page…</div>;
@@ -18,7 +19,37 @@ function PageLoading() {
 
 function ProtectedLayout() {
   const { user } = useAuth();
-  return user ? <AppShell /> : <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === "employee" && location.pathname !== "/quotation") {
+    return <Navigate to="/quotation" replace />;
+  }
+  return <AppShell />;
+}
+
+function homePath(user) {
+  return user?.role === "employee" ? "/quotation" : "/dashboard";
+}
+
+function EmployeeLoginRoute() {
+  const { user } = useAuth();
+  return user ? (
+    <Navigate to={homePath(user)} replace />
+  ) : (
+    <LoginPage portal="employee" />
+  );
+}
+
+function QuotationRoute() {
+  const { user } = useAuth();
+  const allowedRoles = ["employee", "manager", "admin"];
+  return allowedRoles.includes(user?.role) ? (
+    <Suspense fallback={<PageLoading />}>
+      <QuotationPage />
+    </Suspense>
+  ) : (
+    <Navigate to="/dashboard" replace />
+  );
 }
 
 export default function App() {
@@ -28,8 +59,9 @@ export default function App() {
     <Routes>
       <Route
         path="/login"
-        element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+        element={user ? <Navigate to={homePath(user)} replace /> : <LoginPage />}
       />
+      <Route path="/employee-login" element={<EmployeeLoginRoute />} />
       <Route element={<ProtectedLayout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route
@@ -58,6 +90,7 @@ export default function App() {
         <Route path="/security" element={
           <Suspense fallback={<PageLoading />}><PasswordChangePage /></Suspense>
         } />
+        <Route path="/quotation" element={<QuotationRoute />} />
         <Route
           path="*"
           element={

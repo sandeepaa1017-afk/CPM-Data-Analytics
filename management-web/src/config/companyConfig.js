@@ -1,0 +1,41 @@
+const companyConfig = {
+  name: "Chennai Packers and Movers",
+  tagline: "CPM Transport · Chennai Packers Movers",
+  logo: "/icons/cpm-logo.webp",
+  supportNumber: "",
+  websites: ["https://chennaipackersmovers.com"],
+  email: "info@chennaipackersmovers.com",
+  headOfficeAddress:
+    "25/1, JPR Palace, Dr. Ambedkar Nagar, 100 Feet Road, Kolathur, Chennai, Tamil Nadu 600099",
+  mobileNumbers: [],
+  tollFreeNumber: "",
+  gstNo: "",
+  pan: "",
+  tan: "",
+  registrationNo: "",
+  jurisdictionCity: "Chennai",
+  bankDetails: {
+    accountHolder: "",
+    accountNumber: "",
+    branch: "",
+    ifsc: "",
+    bankName: "",
+    bankLogo: "",
+  },
+  upiId: "",
+  paymentQrImage: "",
+  authorisedSignatoryImage: "",
+  branches: [],
+  certificationBadges: [],
+  galleryImages: [],
+  trademark: {
+    name: "Chennai Packers Movers",
+    applicationNumber: "1773808",
+    class: "39",
+    applicationDate: "13 January 2009",
+    usedSince: "29 January 2002",
+    validityReportedUntil: "13 January 2029",
+  },
+};
+
+export default companyConfig;

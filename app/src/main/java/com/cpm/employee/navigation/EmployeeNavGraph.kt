@@ -123,8 +123,6 @@ fun EmployeeNavGraph(
                 onCallLogConsentChanged = viewModel::setCallLogConsent,
                 onCallLogPermissionChanged = viewModel::setCallLogPermissionGranted,
                 onRefreshCallLogPermission = viewModel::refreshCallLogPermission,
-                onChangePassword = viewModel::changePassword,
-                onClearPasswordChangeStatus = viewModel::clearPasswordChangeStatus,
                 onLogout = {
                     viewModel.logout()
                 },

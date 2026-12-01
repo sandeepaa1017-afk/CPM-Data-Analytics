@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ChevronRight,
   Edit3,
+  KeyRound,
   Plus,
   Search,
   X,
@@ -12,6 +13,7 @@ import { useAuth } from "../contexts/AuthContext.jsx";
 import {
   getCalls,
   getEmployees,
+  resetEmployeePassword,
   saveEmployee,
   setEmployeeActive,
 } from "../services/api.js";
@@ -162,7 +164,104 @@ function EmployeeForm({ employee, onClose, onSave }) {
   );
 }
 
-function EmployeeDetail({ employee, calls, onEdit, onToggleActive, canManage }) {
+function EmployeePasswordResetForm({ employee, onClose, onReset }) {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      setError("Password must not exceed 72 UTF-8 bytes.");
+      return;
+    }
+    if (password !== confirmation) {
+      setError("Password and confirmation do not match.");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await onReset(password);
+    } catch (resetError) {
+      setError(resetError.message || "Unable to reset the employee password.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !isSaving) onClose();
+    }}>
+      <section
+        className="employee-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="employee-password-title"
+      >
+        <div className="modal-heading">
+          <div>
+            <span className="eyebrow">ADMINISTRATOR ACTION</span>
+            <h2 id="employee-password-title">Reset {employee.name}&apos;s password</h2>
+          </div>
+          <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>
+            <X size={19} />
+          </button>
+        </div>
+        <form className="employee-form" onSubmit={handleSubmit}>
+          <p className="employee-form-wide">
+            Set a new password for the employee&apos;s shared CPM Employee and quotation login.
+            Existing passwords cannot be viewed.
+          </p>
+          <label>
+            New password
+            <input
+              autoComplete="new-password"
+              minLength={8}
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Confirm new password
+            <input
+              autoComplete="new-password"
+              minLength={8}
+              type="password"
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+              required
+            />
+          </label>
+          {error && <p className="form-error employee-form-wide" role="alert">{error}</p>}
+          <div className="modal-actions employee-form-wide">
+            <button type="button" className="secondary-action" onClick={onClose} disabled={isSaving}>Cancel</button>
+            <button type="submit" className="primary-action" disabled={isSaving}>
+              {isSaving ? "Resetting…" : "Reset password"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function EmployeeDetail({
+  employee,
+  calls,
+  onEdit,
+  onToggleActive,
+  onResetPassword,
+  canManage,
+}) {
   const answered = calls.filter((call) => call.status === "answered");
   const talkTime = answered.reduce((sum, call) => sum + call.durationSec, 0);
   const answerRate = calls.length ? Math.round((answered.length / calls.length) * 100) : 0;
@@ -192,6 +291,9 @@ function EmployeeDetail({ employee, calls, onEdit, onToggleActive, canManage }) 
             <>
               <button type="button" className="secondary-action" onClick={onEdit}>
                 <Edit3 size={15} /> Edit
+              </button>
+              <button type="button" className="secondary-action" onClick={onResetPassword}>
+                <KeyRound size={15} /> Reset password
               </button>
               <button
                 type="button"
@@ -267,6 +369,8 @@ export default function EmployeesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
+  const [passwordResetEmployee, setPasswordResetEmployee] = useState(null);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -334,6 +438,14 @@ export default function EmployeesPage() {
     setReloadKey((key) => key + 1);
   }
 
+  async function resetPassword(password) {
+    const result = await resetEmployeePassword(passwordResetEmployee.id, password);
+    setActionNotice(
+      `Password reset for ${passwordResetEmployee.name}. Login username: ${result.username}.`,
+    );
+    setPasswordResetEmployee(null);
+  }
+
   if (isLoading) {
     return <section className="page-section"><div className="page-state" role="status">Loading employees…</div></section>;
   }
@@ -368,6 +480,7 @@ export default function EmployeesPage() {
           {actionError}
         </div>
       )}
+      {actionNotice && <div className="security-success" role="status">{actionNotice}</div>}
       {employeeId ? (
         <EmployeeDetail
           employee={selectedEmployee}
@@ -375,6 +488,7 @@ export default function EmployeesPage() {
           canManage={canManage}
           onEdit={() => setModalEmployee(selectedEmployee)}
           onToggleActive={toggleActive}
+          onResetPassword={() => setPasswordResetEmployee(selectedEmployee)}
         />
       ) : (
         <>
@@ -469,6 +583,15 @@ export default function EmployeesPage() {
                                   <button
                                     className="row-action"
                                     type="button"
+                                    aria-label={`Reset ${employee.name}'s password`}
+                                    title="Reset employee password"
+                                    onClick={() => setPasswordResetEmployee(employee)}
+                                  >
+                                    <KeyRound size={15} />
+                                  </button>
+                                  <button
+                                    className="row-action"
+                                    type="button"
                                     aria-label={`Edit ${employee.name}`}
                                     title="Edit employee"
                                     onClick={() => setModalEmployee(employee)}
@@ -504,6 +627,13 @@ export default function EmployeesPage() {
             setIsAdding(false);
           }}
           onSave={handleSave}
+        />
+      )}
+      {passwordResetEmployee && (
+        <EmployeePasswordResetForm
+          employee={passwordResetEmployee}
+          onClose={() => setPasswordResetEmployee(null)}
+          onReset={resetPassword}
         />
       )}
     </section>

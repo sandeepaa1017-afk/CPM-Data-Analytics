@@ -54,21 +54,6 @@ object ApiService {
         )
     }
 
-    suspend fun changePassword(
-        currentPassword: String,
-        newPassword: String,
-        accessToken: String
-    ) {
-        request(
-            method = "POST",
-            path = "/auth/change-password",
-            accessToken = accessToken,
-            body = JSONObject()
-                .put("current_password", currentPassword)
-                .put("new_password", newPassword)
-        )
-    }
-
     suspend fun getLastSync(deviceId: String, accessToken: String): String? {
         val encodedDeviceId = URLEncoder.encode(deviceId, Charsets.UTF_8.name())
         val response = request(

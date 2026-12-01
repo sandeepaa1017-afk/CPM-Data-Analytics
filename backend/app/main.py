@@ -9,12 +9,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import get_settings
 from app.db import engine
 from app.routers.auth import router as auth_router
+from app.routers.billing import router as billing_router
 from app.routers.calls import router as calls_router
 from app.routers.customers import router as customers_router
 from app.routers.employees import router as employees_router
 from app.routers.etl import router as etl_router
 from app.routers.health import router as health_router
 from app.routers.reports import router as reports_router
+from app.routers.quotations import router as quotations_router
 from app.routers.sync import router as sync_router
 
 
@@ -43,7 +45,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Accept", "Authorization", "Content-Type"],
 )
 
@@ -70,3 +72,5 @@ app.include_router(calls_router)
 app.include_router(customers_router)
 app.include_router(reports_router)
 app.include_router(etl_router)
+app.include_router(quotations_router)
+app.include_router(billing_router)

@@ -20,11 +20,18 @@ function getStoredUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(getStoredUser);
 
-  const login = useCallback(async ({ username, password }) => {
+  const login = useCallback(async ({ username, password, allowedRoles }) => {
     const session = await authenticate({
       username: username.trim(),
       password,
     });
+    if (allowedRoles && !allowedRoles.includes(session.user.role)) {
+      throw new Error(
+        session.user.role === "employee"
+          ? "Use the employee sign-in page for this account."
+          : "This account must use the management sign-in page.",
+      );
+    }
     setAccessToken(session.access_token);
     const authenticatedUser = {
       ...session.user,

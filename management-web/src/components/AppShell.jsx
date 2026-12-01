@@ -1,6 +1,7 @@
 import {
   BarChart3,
   ClipboardList,
+  FilePlus2,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -21,12 +22,24 @@ const navItems = [
   { to: "/employees", label: "Employees", icon: UsersRound },
   { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/sync", label: "Sync status", icon: RefreshCw },
+  { to: "/quotation", label: "Quotation Maker", icon: FilePlus2, roles: ["employee", "manager", "admin"] },
 ];
 
+function visibleNavItems(user) {
+  if (user?.role === "employee") {
+    return navItems.filter((item) => item.to === "/quotation");
+  }
+  return navItems.filter(
+    (item) => !item.roles || item.roles.includes(user?.role),
+  );
+}
+
 function NavigationLinks({ onNavigate }) {
+  const { user } = useAuth();
+  const visibleItems = visibleNavItems(user);
   return (
     <nav className="primary-nav" aria-label="Main navigation">
-      {navItems.map(({ to, label, icon: Icon }) => (
+      {visibleItems.map(({ to, label, icon: Icon }) => (
         <NavLink
           to={to}
           key={to}
@@ -49,7 +62,11 @@ export default function AppShell() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const pageLabel =
-    navItems.find((item) => item.to === location.pathname)?.label ||
+    navItems.find(
+      (item) =>
+        item.to === location.pathname &&
+        (!item.roles || item.roles.includes(user?.role)),
+    )?.label ||
     (location.pathname === "/"
       ? "Dashboard"
       : location.pathname === "/security"
@@ -66,18 +83,23 @@ export default function AppShell() {
     .toUpperCase();
 
   function handleLogout() {
+    const loginPath = user?.role === "employee" ? "/employee-login" : "/login";
     logout();
-    navigate("/login", { replace: true });
+    navigate(loginPath, { replace: true });
   }
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <NavLink className="sidebar-brand" to="/dashboard" aria-label="CPM Management home">
+        <NavLink
+          className="sidebar-brand"
+          to={user?.role === "employee" ? "/quotation" : "/dashboard"}
+          aria-label={user?.role === "employee" ? "CPM Employee home" : "CPM Management home"}
+        >
           <BrandLogo />
           <span className="sidebar-brand-copy">
-            <strong>CPM</strong>
-            <span>Management</span>
+            <strong>{user?.role === "employee" ? "CPM Employee" : "CPM"}</strong>
+            <span>{user?.role === "employee" ? "Quotations" : "Management"}</span>
           </span>
         </NavLink>
         <div className="sidebar-section-label">WORKSPACE</div>
@@ -100,11 +122,13 @@ export default function AppShell() {
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
           <div className="topbar-title">
-            <span className="topbar-eyebrow">CPM MANAGEMENT</span>
+            <span className="topbar-eyebrow">
+              {user?.role === "employee" ? "CPM EMPLOYEE" : "CPM MANAGEMENT"}
+            </span>
             <span className="topbar-page-title">{pageLabel}</span>
           </div>
           <div className="topbar-actions">
-            <DateRangeControl />
+            {user?.role !== "employee" && <DateRangeControl />}
             <div className="user-menu">
               <div className="user-avatar" aria-hidden="true">
                 {initials}
@@ -113,15 +137,17 @@ export default function AppShell() {
                 <strong>{user?.name}</strong>
                 <span>{user?.role}</span>
               </div>
-              <button
-                className="icon-button"
-                type="button"
-                onClick={() => navigate("/security")}
-                aria-label="Change password"
-                title="Change password"
-              >
-                <KeyRound size={18} />
-              </button>
+              {user?.role !== "employee" && (
+                <button
+                  className="icon-button"
+                  type="button"
+                  onClick={() => navigate("/security")}
+                  aria-label="Change password"
+                  title="Change password"
+                >
+                  <KeyRound size={18} />
+                </button>
+              )}
               <button
                 className="icon-button logout-button"
                 type="button"
@@ -150,7 +176,8 @@ export default function AppShell() {
         </main>
 
         <nav className="bottom-nav" aria-label="Mobile navigation">
-          {navItems.map(({ to, label, icon: Icon }) => (
+          {visibleNavItems(user)
+            .map(({ to, label, icon: Icon }) => (
             <NavLink
               to={to}
               key={to}
@@ -160,9 +187,17 @@ export default function AppShell() {
               }
             >
               <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
-              <span>{label === "Call database" ? "Calls" : label === "Sync status" ? "Sync" : label}</span>
+              <span>
+                {label === "Call database"
+                  ? "Calls"
+                  : label === "Sync status"
+                    ? "Sync"
+                    : label === "Quotation Maker"
+                      ? "Quote"
+                      : label}
+              </span>
             </NavLink>
-          ))}
+            ))}
         </nav>
       </div>
     </div>

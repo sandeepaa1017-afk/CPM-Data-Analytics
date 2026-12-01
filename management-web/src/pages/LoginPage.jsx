@@ -1,10 +1,11 @@
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import BrandLogo from "../components/BrandLogo.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 
-export default function LoginPage() {
+export default function LoginPage({ portal = "management" }) {
+  const isEmployeePortal = portal === "employee";
   const { login } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
@@ -22,8 +23,12 @@ export default function LoginPage() {
     setError("");
     setIsSubmitting(true);
     try {
-      await login({ username, password });
-      navigate("/dashboard", { replace: true });
+      await login({
+        username,
+        password,
+        allowedRoles: isEmployeePortal ? ["employee"] : ["admin", "manager"],
+      });
+      navigate(isEmployeePortal ? "/quotation" : "/dashboard", { replace: true });
     } catch (loginError) {
       setError(loginError.message || "Unable to sign in.");
     } finally {
@@ -42,7 +47,9 @@ export default function LoginPage() {
           </div>
         </div>
         <div className="login-brand-message">
-          <span className="login-overline">CPM MANAGEMENT</span>
+          <span className="login-overline">
+            {isEmployeePortal ? "CPM EMPLOYEE" : "CPM MANAGEMENT"}
+          </span>
           <h1>Better visibility.<br />Better moves.</h1>
           <p>
             A clearer view of your team&apos;s activity, customer conversations,
@@ -61,12 +68,18 @@ export default function LoginPage() {
         <div className="login-form-wrap">
           <div className="login-mobile-brand">
             <BrandLogo />
-            <span>CPM Management</span>
+            <span>{isEmployeePortal ? "CPM Employee" : "CPM Management"}</span>
           </div>
           <div className="login-heading">
-            <span className="eyebrow">YOUR TEAM&apos;S WORKSPACE</span>
-            <h2>Welcome back</h2>
-            <p>Sign in to continue to CPM Management.</p>
+            <span className="eyebrow">
+              {isEmployeePortal ? "EMPLOYEE QUOTATION ACCESS" : "MANAGEMENT ACCESS"}
+            </span>
+            <h2>{isEmployeePortal ? "Employee sign in" : "Welcome back"}</h2>
+            <p>
+              {isEmployeePortal
+                ? "Use the same username and password as the CPM Employee app."
+                : "Sign in to continue to CPM Management."}
+            </p>
           </div>
 
           <form className="login-form" onSubmit={handleSubmit} noValidate>
@@ -125,9 +138,17 @@ export default function LoginPage() {
           <div className="login-security-note">
             <ShieldCheck size={17} aria-hidden="true" />
             <span>
-              Sign in with the username and password created by your CPM administrator.
+              {isEmployeePortal
+                ? "Your employee app and quotation login use the same CPM account."
+                : "Sign in with the management account created by your CPM administrator."}
             </span>
           </div>
+          <p className="login-portal-link">
+            {isEmployeePortal ? "Administrator or manager?" : "Employee?"}{" "}
+            <Link to={isEmployeePortal ? "/login" : "/employee-login"}>
+              {isEmployeePortal ? "Management sign in" : "Employee sign in"}
+            </Link>
+          </p>
           <div className="login-legal">© CPM Packers &amp; Movers</div>
         </div>
       </section>

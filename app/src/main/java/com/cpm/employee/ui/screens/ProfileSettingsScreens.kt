@@ -31,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -123,7 +121,11 @@ fun ProfileScreen(employee: EmployeeUiState, navController: NavHostController) {
                         IconBadge(Icons.Default.Lock, BrandNavy, PaleBlue, size = 38)
                         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("Account security", fontWeight = FontWeight.SemiBold)
-                            Text("Signed in as ${employee.username}.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Your employee app and quotation login are shared. Contact your CPM administrator for password resets.",
+                                color = TextSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }
@@ -141,15 +143,10 @@ fun SettingsScreen(
     onCallLogConsentChanged: (Boolean) -> Unit,
     onCallLogPermissionChanged: (Boolean) -> Unit,
     onRefreshCallLogPermission: () -> Unit,
-    onChangePassword: (String, String) -> Unit,
-    onClearPasswordChangeStatus: () -> Unit,
     onLogout: () -> Unit,
     navController: NavHostController
 ) {
     var showCallLogNotice by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(false)
-    }
-    var showPasswordDialog by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(false)
     }
     val context = LocalContext.current
@@ -179,25 +176,6 @@ fun SettingsScreen(
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                SectionTitle("Account security")
-                SurfaceCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("Change your employee account password.", color = TextSecondary)
-                        Button(
-                            onClick = {
-                                onClearPasswordChangeStatus()
-                                showPasswordDialog = true
-                            },
-                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandNavy)
-                        ) {
-                            Text("Change password")
-                        }
-                    }
-                }
-            }
             item {
                 SectionTitle("Preferences")
                 SurfaceCard {
@@ -366,125 +344,7 @@ fun SettingsScreen(
                 }
             )
         }
-        if (showPasswordDialog) {
-            ChangePasswordDialog(
-                state = state,
-                onChangePassword = onChangePassword,
-                onDismiss = { showPasswordDialog = false }
-            )
-        }
     }
-}
-
-@Composable
-private fun ChangePasswordDialog(
-    state: EmployeeUiState,
-    onChangePassword: (String, String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var currentPassword by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf("")
-    }
-    var newPassword by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf("")
-    }
-    var confirmPassword by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf("")
-    }
-    var validationError by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf<String?>(null)
-    }
-    androidx.compose.runtime.LaunchedEffect(state.passwordChangeSucceeded) {
-        if (state.passwordChangeSucceeded) {
-            currentPassword = ""
-            newPassword = ""
-            confirmPassword = ""
-            validationError = null
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Change password") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = currentPassword,
-                    onValueChange = {
-                        currentPassword = it
-                        validationError = null
-                    },
-                    label = { Text("Current password") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation()
-                )
-                OutlinedTextField(
-                    value = newPassword,
-                    onValueChange = {
-                        newPassword = it
-                        validationError = null
-                    },
-                    label = { Text("New password") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation()
-                )
-                OutlinedTextField(
-                    value = confirmPassword,
-                    onValueChange = {
-                        confirmPassword = it
-                        validationError = null
-                    },
-                    label = { Text("Confirm new password") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation()
-                )
-                val message = validationError ?: state.passwordChangeMessage
-                if (message != null) {
-                    Text(
-                        message,
-                        color = if (validationError != null || state.passwordChangeError) {
-                            Error
-                        } else {
-                            BrandNavy
-                        },
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                Text(
-                    "Use at least 8 characters and no more than 72 UTF-8 bytes.",
-                    color = TextSecondary,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !state.isChangingPassword && !state.passwordChangeSucceeded,
-                onClick = {
-                    validationError = when {
-                        currentPassword.isBlank() -> "Enter your current password."
-                        newPassword.length < 8 -> "New password must be at least 8 characters."
-                        newPassword.toByteArray(Charsets.UTF_8).size > 72 ->
-                            "New password must not exceed 72 UTF-8 bytes."
-                        newPassword != confirmPassword -> "New passwords do not match."
-                        newPassword == currentPassword ->
-                            "New password must differ from the current password."
-                        else -> null
-                    }
-                    if (validationError == null) {
-                        onChangePassword(currentPassword, newPassword)
-                    }
-                }
-            ) {
-                Text(if (state.isChangingPassword) "Saving…" else "Update")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(if (state.passwordChangeSucceeded) "Done" else "Cancel")
-            }
-        }
-    )
 }
 
 @Composable

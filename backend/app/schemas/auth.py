@@ -26,6 +26,17 @@ class PasswordChangeRequest(BaseModel):
         return value
 
 
+class EmployeePasswordResetRequest(BaseModel):
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def limit_bcrypt_bytes(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 UTF-8 bytes.")
+        return value
+
+
 class UserCreate(BaseModel):
     model_config = ConfigDict(
         json_schema_extra={

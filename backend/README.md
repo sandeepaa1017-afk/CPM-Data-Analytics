@@ -34,19 +34,48 @@ The API listens on port `8000`. PostgreSQL is available to database tools at
 - `admin`: manage employees and manager accounts, read all data, rebuild Gold.
 - `manager`: read all employees, calls, customers, reports, and sync status.
 - `employee`: register their own phone and review its consent and permission
-  status. Employees cannot start syncs.
-- Any signed-in user can change their own password through
+  status, create or manage their own quotations and invoices, and record their
+  own customer payment receipts. Employees cannot access management reports or
+  change their password.
+- Management administrators/managers sign in at `/login`; employees sign in at
+  `/employee-login`. Both apps authenticate against the same
+  `POST /api/auth/login` endpoint and shared employee account, so an employee
+  uses the same username and password in CPM Employee and the employee document
+  portal.
+- Admins can reset an employee's password with
+  `PUT /api/auth/employees/{employee_id}/password`. Passwords are stored as
+  hashes and cannot be viewed or recovered in plaintext; the admin must set a
+  replacement password. Employee attempts to use the self-service password
+  endpoint are rejected.
+- Admins and managers can change their own password through
   `POST /api/auth/change-password` by providing the current password and a new
   password. The new password must be at least 8 characters and no more than 72
-  UTF-8 bytes. The Management web app and Employee Android app both expose this
-  action in account security/settings. `ADMIN_PASSWORD` is only used when
-  initially seeding the administrator; changing a password updates the database
-  and does not change the seed setting.
+  UTF-8 bytes. `ADMIN_PASSWORD` is only used when initially seeding the
+  administrator; changing a password updates the database and does not change
+  the seed setting.
 - A new employee login can be created with `username` and `password` in
   `POST /api/employees`; an admin can create manager logins with
   `POST /api/auth/users`.
 - All management endpoints use a bearer token from `POST /api/auth/login`.
 - API routes are under `/api`; `/health` and `/docs` remain at the root.
+
+## Quotations, invoices, and payment receipts
+
+The employee document page uses one shared backend and database:
+
+- `/api/quotations` saves quotations; employees see only documents they created,
+  while managers and admins can access all employee documents.
+- `/api/invoices` saves standalone invoices or invoices linked to a quotation.
+  Invoice totals are calculated by the API from line items, discount, and GST.
+- `/api/receipts` records standalone receipts or payments linked to an invoice.
+  Linked payments reduce the invoice balance; the API rejects payments above
+  the remaining balance. Recorded receipts are retained and cannot be edited or
+  deleted through the API.
+- Invoice and receipt numbers have separate annual sequences:
+  `INV-YYYY-0001` and `RCT-YYYY-0001`.
+- The additive Alembic migration `0007_billing_documents` creates invoice,
+  invoice-item, and payment-receipt tables in the Silver schema. The deployment
+  migration command applies it with `alembic upgrade head`.
 
 Call-log upload is started by management for a registered device. The backend
 sends a data-only Firebase Cloud Messaging command containing the device ID
@@ -180,7 +209,8 @@ APK to employees.
 - Confirm employee consent wording, lawful basis, retention/deletion policy,
   employee access controls, and local legal requirements for call metadata.
 - Test employee login, opt-in and permission denial, sync failure/retry,
-  password changes, manager permissions, reports, and account deactivation
+  admin password resets, blocked employee password changes, manager permissions,
+  reports, and account deactivation
   using production-like accounts.
 - Verify cloud backups, recovery, monitoring, incident contacts, and account
   offboarding. Do not use the system for real employee data until these checks

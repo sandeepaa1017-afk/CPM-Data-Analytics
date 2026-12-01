@@ -8,6 +8,7 @@ from app.db import get_db
 from app.models.silver import Employee, User
 from app.schemas.auth import (
     LoginRequest,
+    EmployeePasswordResetRequest,
     PasswordChangeRequest,
     TokenResponse,
     UserCreate,
@@ -65,6 +66,11 @@ def change_password(
     db: Annotated[Session, Depends(get_db)],
     user: AuthenticatedUser,
 ) -> dict[str, str]:
+    if user.role == "employee":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Employees cannot change their passwords. Contact your administrator.",
+        )
     if not verify_password(body.current_password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -78,6 +84,30 @@ def change_password(
     user.password_hash = hash_password(body.new_password)
     db.commit()
     return {"message": "Password changed successfully."}
+
+
+@router.put(
+    "/employees/{employee_id}/password",
+    summary="Reset an employee's password",
+)
+def reset_employee_password(
+    employee_id: str,
+    body: EmployeePasswordResetRequest,
+    db: Annotated[Session, Depends(get_db)],
+    _: AdminUser,
+) -> dict[str, str]:
+    user = db.scalar(select(User).where(User.employee_id == employee_id))
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No login account is linked to this employee.",
+        )
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return {
+        "message": "Employee password reset successfully.",
+        "username": user.username,
+    }
 
 
 @router.post(
